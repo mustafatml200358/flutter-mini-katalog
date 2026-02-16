@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(KatalogUygulamasi());
+
+class Urun {
+  final String ad;
+  final String fiyat;
+  final String resim;
+  final String aciklama;
+
+  Urun({
+    required this.ad, 
+    required this.fiyat, 
+    required this.resim, 
+    this.aciklama = "Bu ürün yüksek kalite standartlarında üretilmiştir. Flutter eğitim projesi kapsamında dinamik yapı ile gösterilmektedir."
+  });
+}
+
+class KatalogUygulamasi extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Ürün Kataloğu',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
+        useMaterial3: true,
+      ),
+      home: AnaSayfa(),
+    );
+  }
+}
+
+class AnaSayfa extends StatefulWidget {
+  @override
+  _AnaSayfaState createState() => _AnaSayfaState();
+}
+
+class _AnaSayfaState extends State<AnaSayfa> {
+  final List<Urun> tumUrunler = [
+    Urun(ad: 'Akıllı Telefon', fiyat: '15.000 TL', resim: 'https://picsum.photos/id/1/400/300', aciklama: 'Yüksek çözünürlüklü kamera ve hızlı işlemci ile akıcı deneyim.'),
+    Urun(ad: 'Laptop', fiyat: '25.000 TL', resim: 'https://picsum.photos/id/2/400/300', aciklama: 'İş ve oyun performansı için optimize edilmiş donanım.'),
+    Urun(ad: 'Kulaklık', fiyat: '2.000 TL', resim: 'https://picsum.photos/id/3/400/300', aciklama: 'Gürültü engelleyici özellikli, kristal netliğinde ses kalitesi.'),
+    Urun(ad: 'Akıllı Saat', fiyat: '4.500 TL', resim: 'https://picsum.photos/id/48/400/300', aciklama: 'Sağlık takibi ve anlık bildirimler her an yanınızda.'),
+  ];
+
+  List<Urun> gosterilenUrunler = [];
+  int sepetSayisi = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    gosterilenUrunler = tumUrunler;
+  }
+
+  void _aramaYap(String kelime) {
+    setState(() {
+      gosterilenUrunler = tumUrunler
+          .where((u) => u.ad.toLowerCase().contains(kelime.toLowerCase()))
+          .toList();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Mini Ürün Kataloğu'),
+        centerTitle: true,
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        actions: [
+          IconButton(
+            icon: Icon(Icons.info_outline),
+            onPressed: () {
+              showAboutDialog(
+                context: context,
+                applicationName: "Mini Katalog Uygulaması",
+                applicationVersion: "1.0.0",
+                children: [Text("Geliştiren: Muhammed Mustafa Temel")],
+              );
+            },
+          ),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              IconButton(icon: Icon(Icons.shopping_cart), onPressed: () {}),
+              if (sepetSayisi > 0)
+                Positioned(
+                  right: 8, top: 8,
+                  child: CircleAvatar(
+                    radius: 8, 
+                    backgroundColor: Colors.red, 
+                    child: Text(sepetSayisi.toString(), style: TextStyle(fontSize: 10, color: Colors.white))
+                  ),
+                )
+            ],
+          )
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12.0),
+            child: TextField(
+              onChanged: _aramaYap,
+              decoration: InputDecoration(
+                hintText: "Ürün ismiyle ara...",
+                prefixIcon: Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.grey[100],
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(15),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: gosterilenUrunler.length,
+              itemBuilder: (context, index) {
+                final urun = gosterilenUrunler[index];
+                return Card(
+                  elevation: 1,
+                  margin: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.all(10),
+                    leading: Hero(
+                      tag: urun.ad,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(urun.resim, width: 60, height: 60, fit: BoxFit.cover),
+                      ),
+                    ),
+                    title: Text(urun.ad, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    subtitle: Text(urun.fiyat, style: TextStyle(color: Colors.indigo, fontWeight: FontWeight.w600)),
+                    trailing: Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                    onTap: () async {
+                      final sonuc = await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => DetaySayfasi(urun: urun)),
+                      );
+                      if (sonuc == true) setState(() => sepetSayisi++);
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DetaySayfasi extends StatelessWidget {
+  final Urun urun;
+  DetaySayfasi({required this.urun});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(urun.ad)),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            Hero(
+              tag: urun.ad,
+              child: Image.network(
+                urun.resim, 
+                height: 350, 
+                width: double.infinity, 
+                fit: BoxFit.cover
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(urun.ad, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                      ),
+                      Text(urun.fiyat, style: TextStyle(fontSize: 24, color: Colors.green[700], fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  Divider(height: 40),
+                  Text("Ürün Hakkında", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 10),
+                  Text(
+                    urun.aciklama,
+                    style: TextStyle(fontSize: 16, color: Colors.grey[800], height: 1.5),
+                  ),
+                  SizedBox(height: 50),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context, true);
+                    },
+                    icon: Icon(Icons.add_shopping_cart, color: Colors.white),
+                    label: Text("Sepete Ekle", style: TextStyle(color: Colors.white, fontSize: 18)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo,
+                      minimumSize: Size(double.infinity, 60),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
